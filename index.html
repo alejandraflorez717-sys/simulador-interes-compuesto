@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Interés Compuesto</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+<style>
+:root{--navy:#0b1d33;--navy2:#16385c;--teal:#12a5a8;--gold:#e0a93b;--bg:#eef3f8;--bd:#dce4ee;--tx:#1b2a3b;--mut:#62717f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--tx);line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto}
+header{position:relative;overflow:hidden;color:#fff;padding:44px 22px 96px;background:linear-gradient(120deg,#0b1d33,#16385c,#0d6e78,#16385c);background-size:300% 300%;animation:bg 14s ease infinite}
+@keyframes bg{50%{background-position:100% 50%}}
+header::after{content:"";position:absolute;right:-90px;top:-90px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(224,169,59,.35),transparent 70%)}
+.tag{display:inline-block;font-size:.76rem;letter-spacing:.1em;text-transform:uppercase;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:5px 14px;border-radius:30px;margin-bottom:16px}
+h1{font-size:clamp(1.9rem,4.4vw,3rem);line-height:1.15;position:relative;z-index:1}
+h1 span{color:var(--gold)}
+header p{max-width:680px;margin-top:14px;color:#cfdcea;font-size:1.05rem;position:relative;z-index:1}
+.eq{display:inline-block;margin-top:22px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);padding:10px 22px;border-radius:12px;font:1.35rem Cambria,"Times New Roman",serif;position:relative;z-index:1}
+main{margin-top:-62px;padding:0 22px 50px;position:relative;z-index:2}
+.layout{display:grid;grid-template-columns:350px 1fr;gap:22px;align-items:start}
+.card{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:24px;box-shadow:0 10px 30px rgba(11,29,51,.08)}
+.card h2{font-size:1.08rem;color:var(--navy);margin-bottom:6px}
+.card .sub{font-size:.85rem;color:var(--mut);margin-bottom:12px}
+.side{position:sticky;top:14px}
+label{display:flex;justify-content:space-between;font-size:.84rem;font-weight:600;color:var(--navy);margin:16px 0 4px}
+.row{display:flex;gap:10px;align-items:center}
+input[type=number],select{width:100%;padding:9px 12px;border:1px solid var(--bd);border-radius:9px;font:inherit;background:#f8fafc}
+input[type=number]{max-width:140px}
+input:focus,select:focus{outline:2px solid var(--teal)}
+input[type=range]{flex:1;accent-color:var(--teal);cursor:pointer}
+.u{font-size:.8rem;color:var(--mut);min-width:48px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:var(--bg);padding:4px;border-radius:11px}
+.modes button{border:0;padding:10px 6px;border-radius:8px;background:transparent;font:inherit;font-size:.84rem;font-weight:600;color:var(--mut);cursor:pointer;transition:.2s}
+.modes button.on{background:var(--navy);color:#fff;box-shadow:0 3px 8px rgba(11,29,51,.3)}
+.err{display:none;margin-top:12px;padding:10px 12px;background:#fdeceb;color:#b3261e;border-radius:8px;font-size:.86rem}
+.reset{width:100%;margin-top:18px;padding:11px;border:1px solid var(--bd);border-radius:10px;background:#fff;font:inherit;font-weight:600;color:var(--navy);cursor:pointer}
+.reset:hover{background:var(--bg)}
+.cases{margin-top:18px;padding-top:14px;border-top:1px dashed var(--bd)}
+.cases small{display:block;color:var(--mut);margin-bottom:8px;font-size:.8rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.tabs button,.zr{border:1px solid var(--bd);background:#fff;border-radius:20px;padding:6px 14px;font:inherit;font-size:.82rem;cursor:pointer;color:var(--navy);transition:.2s}
+.chips button:hover,.zr:hover{border-color:var(--teal);color:var(--teal)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
+.kpi{background:#fff;border-radius:14px;padding:16px 18px;border:1px solid var(--bd);border-left:5px solid var(--teal);box-shadow:0 6px 18px rgba(11,29,51,.06)}
+.kpi.g{border-left-color:var(--gold)}.kpi.n{border-left-color:var(--navy2)}
+.kpi small{display:block;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.kpi b{display:block;font-size:1.4rem;color:var(--navy)}
+.kpi em{font-style:normal;font-size:.76rem;color:var(--mut)}
+.stack>.card{margin-bottom:22px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.tabs button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.zr{margin-left:auto;border-style:dashed}
+.cbox{height:390px;position:relative}
+.hint{font-size:.8rem;color:var(--mut);margin-top:10px}
+.steps{list-style:none;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:4px 0 14px 46px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:2px;width:32px;height:32px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;display:grid;place-items:center}
+.steps code,.f{display:inline-block;background:#eef6f7;border:1px solid #cfe6e7;padding:4px 11px;border-radius:7px;font:1.05rem Cambria,"Times New Roman",serif;margin-top:4px;color:var(--navy)}
+.tw{overflow:auto;max-height:360px;border-radius:10px;border:1px solid var(--bd)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th{position:sticky;top:0;background:var(--navy);color:#fff;padding:10px 12px;text-align:right}
+td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--bd)}
+th:first-child,td:first-child{text-align:center}
+tr:hover td{background:#eef6f7}
+.learn{margin-top:26px}
+.learn>h2{font-size:1.5rem;color:var(--navy);margin-bottom:14px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:18px}
+.g3 .card p{font-size:.92rem;color:var(--mut)}
+details{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600;color:var(--navy)}
+details p{margin-top:8px;color:var(--mut);font-size:.92rem}
+footer{background:var(--navy);color:#b9c8d8;padding:30px 22px;font-size:.88rem}
+footer b{color:#fff;font-size:1rem}
+footer ul{list-style:none;columns:2;margin:10px 0 14px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.side{position:static}footer ul{columns:1}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <span class="tag">Introducción a la Matemática · Funciones exponenciales y logarítmicas</span>
+  <h1>Simulador de <span>Interés Compuesto</span></h1>
+  <p>Descubre cómo crece tu dinero cuando los intereses también generan intereses. Mueve los controles, explora las gráficas y comprueba cada paso del cálculo.</p>
+  <div class="eq">M = C · (1 + i/n)<sup>n·t</sup></div>
+</div></header>
+
+<main><div class="wrap">
+<div class="layout">
+  <section class="card side">
+    <h2>Parámetros</h2>
+    <div class="sub">Usa los deslizadores o escribe el valor exacto.</div>
+    <div class="modes"><button id="m1" class="on" type="button">Calcular monto</button><button id="m2" type="button">Calcular tiempo</button></div>
+    <label>Capital inicial (C)</label>
+    <div class="row"><input id="cap" type="number" min="0" step="any" value="1000000"><input id="capR" type="range" min="100000" max="50000000" step="100000"><span class="u">COP</span></div>
+    <label>Tasa nominal anual (i)</label>
+    <div class="row"><input id="tasa" type="number" min="0" step="any" value="12"><input id="tasaR" type="range" min="0.1" max="40" step="0.1"><span class="u">% anual</span></div>
+    <label>Capitalización (n por año)</label>
+    <select id="frec">
+      <option value="1">Anual (n = 1)</option><option value="2">Semestral (n = 2)</option><option value="4">Trimestral (n = 4)</option>
+      <option value="6">Bimestral (n = 6)</option><option value="12" selected>Mensual (n = 12)</option><option value="24">Quincenal (n = 24)</option>
+      <option value="365">Diaria (n = 365)</option><option value="0">Continua (e^(i·t))</option>
+    </select>
+    <div id="fT"><label>Tiempo (t)</label>
+      <div class="row"><input id="tiempo" type="number" min="0" step="any" value="5"><input id="tiempoR" type="range" min="1" max="40" step="0.5"><span class="u">años</span></div></div>
+    <div id="fM" style="display:none"><label>Monto que quieres alcanzar (M)</label>
+      <div class="row"><input id="meta" type="number" min="0" step="any" value="2000000"><input id="metaR" type="range" min="200000" max="100000000" step="100000"><span class="u">COP</span></div></div>
+    <div class="err" id="err"></div>
+    <button class="reset" id="clr" type="button">↺ Restablecer valores</button>
+    <div class="cases"><small>Casos de prueba (para el comparativo del informe):</small><div class="chips" id="chips"></div></div>
+  </section>
+
+  <div class="stack">
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <h2>Gráficas interactivas</h2>
+      <div class="tabs">
+        <button class="on" data-g="g">Crecimiento</button><button data-g="f">Comparar capitalizaciones</button><button data-g="b">Capital e intereses</button>
+        <button class="zr" id="zr" type="button">⤢ Restablecer zoom</button>
+      </div>
+      <div class="cbox"><canvas id="cv"></canvas></div>
+      <p class="hint">🖱 Arrastra para mover la gráfica · rueda del mouse o pellizco para acercar · pasa el cursor para ver los valores · clic en la leyenda para ocultar una curva.</p>
+    </div>
+    <div class="card"><h2>Procedimiento paso a paso</h2><div class="sub">Así se obtiene el resultado, para que puedas verificarlo a mano.</div><ol class="steps" id="steps"></ol></div>
+    <div class="card"><h2>Evolución por período</h2><div class="tw"><table><thead><tr><th>Año</th><th>Capital compuesto</th><th>Interés del período</th><th>Capital con interés simple</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+  </div>
+</div>
+
+<section class="learn">
+  <h2>Aprende el tema</h2>
+  <div class="g3">
+    <div class="card"><h2>¿Qué es el interés compuesto?</h2><p>Es el interés que se calcula sobre el capital inicial <b>más</b> los intereses acumulados. Cada período, la base sobre la que se calcula crece, por eso el dinero crece cada vez más rápido.</p></div>
+    <div class="card"><h2>La fórmula</h2><p><span class="f">M = C · (1 + i/n)<sup>n·t</sup></span><br>M: monto final · C: capital · i: tasa anual en decimal (12 % = 0,12) · n: capitalizaciones por año · t: tiempo en años.</p></div>
+    <div class="card"><h2>Función exponencial y logaritmo</h2><p>El tiempo aparece en el exponente, por eso el crecimiento es exponencial. Para despejarlo se usa el logaritmo: <span class="f">t = ln(M/C) / [n·ln(1 + i/n)]</span></p></div>
+  </div>
+  <details><summary>¿En qué se diferencia del interés simple?</summary><p>El interés simple siempre se calcula sobre el capital inicial: M = C·(1 + i·t) crece en línea recta. El compuesto reinvierte los intereses y la curva se va "doblando" hacia arriba. Se nota en la gráfica de crecimiento.</p></details>
+  <details><summary>¿Por qué capitalizar más veces da más dinero?</summary><p>Porque los intereses se suman al capital con más frecuencia y empiezan a ganar intereses antes. Pasa de anual a mensual y la diferencia es visible; de mensual a diaria ya es pequeña. Compruébalo en la pestaña «Comparar capitalizaciones».</p></details>
+  <details><summary>¿Qué es la tasa efectiva anual?</summary><p>Es la tasa anual real que equivale a la nominal con su capitalización: TEA = (1 + i/n)<sup>n</sup> − 1. Permite comparar productos financieros que capitalizan con frecuencias distintas.</p></details>
+  <details><summary>¿Qué es la capitalización continua?</summary><p>Es el caso límite cuando n tiende a infinito. La fórmula se convierte en M = C·e<sup>i·t</sup>, donde e ≈ 2,71828 es la base de los logaritmos naturales.</p></details>
+  <details><summary>¿Qué tan confiable es el simulador?</summary><p>Usa exactamente las fórmulas anteriores con números de doble precisión del navegador, y muestra la sustitución paso a paso para que se pueda verificar con calculadora. Es un modelo teórico: no incluye impuestos, comisiones ni cambios de tasa.</p></details>
+</section>
+</div></main>
+
+<footer><div class="wrap">
+  <b>Proyecto de Introducción a la Matemática · Administración de Empresas · Universidad de Pamplona</b>
+  <ul><li>Angie Brillitty Manrique Ramírez</li><li>Brenghy Nikolle Guerrero Castellanos</li><li>Darwin Herney García Pérez</li><li>Jesús Alfonso Casadiego Quintero</li></ul>
+  Docente: Wilson Armando Castellanos Vera · Entrega: 12 de diciembre de 2026
+</div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const cop = v => v.toLocaleString('es-CO', {style:'currency', currency:'COP', maximumFractionDigits:2});
+const num = (v, d = 4) => v.toLocaleString('es-CO', {maximumFractionDigits:d});
+const cmp = v => v.toLocaleString('es-CO', {notation:'compact', maximumFractionDigits:1});
+const F = {cop, pct:v => num(v, 3) + ' %', yr:v => num(v, 2) + ' años'};
+const DEF = {cap:1000000, tasa:12, frec:12, tiempo:5, meta:2000000};
+const CASES = [
+  {n:'Caso 1', cap:1000000, tasa:12, frec:12, tiempo:5},
+  {n:'Caso 2', cap:5000000, tasa:8, frec:4, tiempo:3},
+  {n:'Caso 3', cap:2000000, tasa:10, frec:2, tiempo:10},
+  {n:'Caso 4 (continua)', cap:1000000, tasa:6, frec:0, tiempo:8}
+];
+let modo = 1, tab = 'g', ST = null, chart = null;
+
+// n = 0 significa capitalización continua
+const monto = (C, r, n, t) => n === 0 ? C * Math.exp(r * t) : C * Math.pow(1 + r / n, n * t);
+
+function setModo(m){
+  modo = m;
+  $('m1').classList.toggle('on', m === 1); $('m2').classList.toggle('on', m === 2);
+  $('fT').style.display = m === 1 ? '' : 'none'; $('fM').style.display = m === 2 ? '' : 'none';
+  calcular();
+}
+
+function calcular(){
+  const C = parseFloat($('cap').value), i = parseFloat($('tasa').value) / 100, n = parseInt($('frec').value);
+  const err = $('err'); err.style.display = 'none';
+  const fallo = m => { err.textContent = m; err.style.display = 'block'; };
+  let t, M;
+  if (!(C > 0)) return fallo('El capital inicial debe ser mayor que cero.');
+  if (!(i >= 0)) return fallo('La tasa no puede ser negativa.');
+  if (modo === 1){
+    t = parseFloat($('tiempo').value);
+    if (!(t > 0)) return fallo('El tiempo debe ser mayor que cero.');
+    M = monto(C, i, n, t);
+  } else {
+    M = parseFloat($('meta').value);
+    if (!(i > 0)) return fallo('Para calcular el tiempo la tasa debe ser mayor que cero.');
+    if (!(M > C)) return fallo('El monto a alcanzar debe ser mayor que el capital.');
+    t = n === 0 ? Math.log(M / C) / i : Math.log(M / C) / (n * Math.log(1 + i / n));
+  }
+  if (!isFinite(M) || !isFinite(t) || t > 1000) return fallo('Los valores son demasiado grandes para calcular.');
+  ST = {C, i, n, t, M, Ms:C * (1 + i * t)};
+  kpis(); pasos(); tabla(); grafica();
+}
+
+function kpis(){
+  const {C, i, n, t, M, Ms} = ST;
+  const tea = n === 0 ? Math.exp(i) - 1 : Math.pow(1 + i / n, n) - 1;
+  const dup = i > 0 ? (n === 0 ? Math.LN2 / i : Math.LN2 / (n * Math.log(1 + i / n))) : null;
+  const a = Math.floor(t), m = Math.round((t - a) * 12);
+  const k = [modo === 1 ? ['', 'Monto final', M, 'cop', 'Capital + intereses'] : ['', 'Tiempo necesario', t, 'yr', `≈ ${a} años y ${m} meses`],
+    ['g', 'Interés ganado', M - C, 'cop', `${num((M - C) / C * 100, 2)} % sobre el capital`],
+    ['n', 'Con interés simple', Ms, 'cop', `El compuesto gana ${cop(M - Ms)} más`],
+    ['', 'Tasa efectiva anual', tea * 100, 'pct', `Nominal: ${num(i * 100, 2)} %`]];
+  if (dup) k.push(['g', 'Tiempo en duplicar', dup, 'yr', 'Calculado con ln(2)']);
+  $('kpis').innerHTML = k.map(x => `<div class="kpi ${x[0]}"><small>${x[1]}</small><b data-v="${x[2]}" data-f="${x[3]}">${F[x[3]](x[2])}</b><em>${x[4]}</em></div>`).join('');
+  document.querySelectorAll('.kpi b').forEach(el => {
+    const to = +el.dataset.v, f = F[el.dataset.f], t0 = performance.now();
+    (function s(now){ const k = Math.min(1, (now - t0) / 700); el.textContent = f(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(s); })(t0);
+  });
+}
+
+function pasos(){
+  const {C, i, n, t, M} = ST, I = num(i, 6), nn = n || '';
+  let h = `<li><b>Datos.</b><br>C = ${cop(C)} · i = ${num(i * 100, 4)} % = ${I} · ${n === 0 ? 'capitalización continua' : 'n = ' + n}${modo === 1 ? ' · t = ' + num(t, 4) + ' años' : ' · M = ' + cop(M)}</li>`;
+  if (modo === 1){
+    h += n === 0 ? `<li><b>Fórmula.</b><br><code>M = C · e<sup>i·t</sup></code></li><li><b>Sustitución.</b><br><code>M = ${num(C, 2)} · e<sup>${I} · ${num(t, 4)}</sup></code></li>`
+      : `<li><b>Fórmula.</b><br><code>M = C · (1 + i/n)<sup>n·t</sup></code></li><li><b>Sustitución.</b><br><code>M = ${num(C, 2)} · (1 + ${I}/${nn})<sup>${nn}·${num(t, 4)}</sup></code></li>`;
+    h += `<li><b>Resultado.</b><br><code>M = ${cop(M)}</code></li><li><b>Interés ganado.</b><br><code>I = M − C = ${num(M, 2)} − ${num(C, 2)} = ${cop(M - C)}</code></li>`;
+  } else {
+    h += n === 0 ? `<li><b>Despeje con logaritmos.</b><br><code>t = ln(M/C) / i</code></li><li><b>Sustitución.</b><br><code>t = ln(${num(M, 2)}/${num(C, 2)}) / ${I}</code></li>`
+      : `<li><b>Despeje con logaritmos.</b><br><code>t = ln(M/C) / [n · ln(1 + i/n)]</code></li><li><b>Sustitución.</b><br><code>t = ln(${num(M, 2)}/${num(C, 2)}) / [${nn} · ln(1 + ${I}/${nn})]</code></li>`;
+    h += `<li><b>Resultado.</b><br><code>t = ${num(t, 4)} años</code></li>`;
+  }
+  $('steps').innerHTML = h;
+}
+
+function anios(){
+  const {t} = ST, paso = Math.max(1, Math.ceil(t / 40)), xs = [];
+  for (let x = paso; x < t; x += paso) xs.push(x);
+  xs.push(t); return xs;
+}
+function tabla(){
+  const {C, i, n} = ST; let prev = C;
+  $('rows').innerHTML = anios().map(x => {
+    const v = monto(C, i, n, x), r = `<tr><td>${num(x, 2)}</td><td>${cop(v)}</td><td>${cop(v - prev)}</td><td>${cop(C * (1 + i * x))}</td></tr>`;
+    prev = v; return r;
+  }).join('');
+}
+
+function grafica(){
+  if (typeof Chart === 'undefined'){ $('cv').parentNode.innerHTML = '<p style="padding:30px;color:#b3261e">No se cargó la librería de gráficas. Conéctate a internet y recarga la página.</p>'; return; }
+  const {C, i, n, t} = ST;
+  const pts = f => Array.from({length:121}, (_, k) => { const x = t * k / 120; return {x, y:f(x)}; });
+  const ln = (label, f, color, extra = {}) => ({label, data:pts(f), borderColor:color, backgroundColor:color, borderWidth:3, pointRadius:0, pointHoverRadius:6, tension:.2, ...extra});
+  let cfg;
+  if (tab === 'g') cfg = {type:'line', data:{datasets:[
+    ln('Interés compuesto', x => monto(C, i, n, x), '#12a5a8', {fill:true, backgroundColor:'rgba(18,165,168,.14)'}),
+    ln('Interés simple', x => C * (1 + i * x), '#8795a5', {borderDash:[8, 6], borderWidth:2.5})]}};
+  else if (tab === 'f'){
+    const fr = [[1, 'Anual', '#8795a5'], [4, 'Trimestral', '#16385c'], [12, 'Mensual', '#12a5a8'], [365, 'Diaria', '#e0a93b'], [0, 'Continua', '#c0392b']];
+    cfg = {type:'line', data:{datasets:fr.map(a => ln(a[1], x => monto(C, i, a[0], x), a[2], {borderWidth:2.5}))}};
+  } else {
+    const xs = anios();
+    cfg = {type:'bar', data:{labels:xs.map(x => num(x, 1)), datasets:[
+      {label:'Capital inicial', data:xs.map(() => C), backgroundColor:'#16385c'},
+      {label:'Intereses acumulados', data:xs.map(x => monto(C, i, n, x) - C), backgroundColor:'#12a5a8'}]}};
+  }
+  const bar = tab === 'b';
+  cfg.options = {responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+    plugins:{legend:{position:'bottom'},
+      tooltip:{callbacks:{title:c => (bar ? 'Año ' + c[0].label : 'Año ' + num(c[0].parsed.x, 2)), label:c => ` ${c.dataset.label}: ${cop(c.parsed.y)}`}},
+      zoom:{pan:{enabled:true, mode:'x'}, zoom:{wheel:{enabled:true}, pinch:{enabled:true}, mode:'x'}}},
+    scales:{x:bar ? {stacked:true, title:{display:true, text:'Años'}} : {type:'linear', min:0, max:t, title:{display:true, text:'Años'}},
+      y:{stacked:bar, beginAtZero:true, ticks:{callback:v => cmp(v)}, title:{display:true, text:'Valor (COP)'}}}};
+  if (chart) chart.destroy();
+  chart = new Chart($('cv'), cfg);
+}
+
+// ---------- Eventos ----------
+[['cap'], ['tasa'], ['tiempo'], ['meta']].forEach(([id]) => {
+  $(id).addEventListener('input', () => { $(id + 'R').value = $(id).value; calcular(); });
+  $(id + 'R').addEventListener('input', () => { $(id).value = $(id + 'R').value; calcular(); });
+});
+$('frec').addEventListener('input', calcular);
+$('m1').onclick = () => setModo(1); $('m2').onclick = () => setModo(2);
+$('zr').onclick = () => chart && chart.resetZoom();
+document.querySelectorAll('.tabs [data-g]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs [data-g]').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); tab = b.dataset.g; if (ST) grafica();
+});
+function cargar(c){
+  ['cap', 'tasa', 'tiempo', 'meta'].forEach(id => { if (c[id]) { $(id).value = c[id]; $(id + 'R').value = c[id]; } });
+  $('frec').value = c.frec;
+  c.n ? setModo(1) : calcular();
+}
+$('clr').onclick = () => cargar(DEF);
+CASES.forEach(c => { const b = document.createElement('button'); b.type = 'button'; b.textContent = c.n; b.onclick = () => cargar(c); $('chips').appendChild(b); });
+cargar(DEF);
+</script>
+</body>
+</html>
